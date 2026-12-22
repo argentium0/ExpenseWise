@@ -1,0 +1,521 @@
+<!-- Top Page Indicator Bar -->
+<div class="scroll-progress-wrap">
+  <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+</div>
+
+<!-- =====================================================================
+     REQUIRED CSV UPLOAD ONBOARDING PAGE (NO SAMPLE CSV OPTION)
+     ===================================================================== -->
+<section class="upload-gate" id="uploadGate">
+  <div class="upload-shell">
+    <div class="logo-showcase" aria-hidden="true">__LOGO_SVG__</div>
+    <div class="brand-wordmark">ExpenseWise</div>
+    <h1 class="upload-headline">See where your money goes &amp; predict next month.</h1>
+    <p class="upload-lead">
+      Upload any personal expense or finance CSV from Kaggle (or your own tracker export) to automatically clean messy rows, explore spending categories, and forecast future monthly expenses.
+    </p>
+
+    <div class="dropzone" id="csvDropzone">
+      <input type="file" id="gateCsvInput" accept=".csv,text/csv" aria-label="Upload CSV file" />
+      <div class="dropzone-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <div class="dropzone-title">Drop your CSV file here, or click to browse</div>
+      <div class="dropzone-sub">Requires a CSV with dates, categories, and amounts</div>
+      <span class="primary-btn">Select CSV File</span>
+    </div>
+
+    <div class="upload-options-row">
+      <span>Display Currency:</span>
+      <select class="currency-select" id="gateCurrencySelect" aria-label="Display Currency">
+        <option value="AUTO">Auto-detect from CSV</option>
+        <option value="$">USD ($)</option>
+        <option value="Rs. ">PKR (Rs.)</option>
+        <option value="₹">INR (₹)</option>
+        <option value="€">EUR (€)</option>
+        <option value="£">GBP (£)</option>
+      </select>
+    </div>
+
+    <div class="upload-error-box" id="uploadErrorBox"></div>
+
+    <!-- Friendly Column Matcher (only appears if CSV uses unusual column names) -->
+    <div class="column-mapper" id="columnMapperBox">
+      <div style="font-weight:800;font-size:0.92rem;color:var(--navy);">Match Your CSV Columns</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">
+        We found custom column names in your file. Confirm which columns hold your dates, categories, and amounts:
+      </div>
+      <div class="mapper-grid">
+        <div class="mapper-field">
+          <label for="mapDateCol">Date Column *</label>
+          <select id="mapDateCol"></select>
+        </div>
+        <div class="mapper-field">
+          <label for="mapAmountCol">Amount Column *</label>
+          <select id="mapAmountCol"></select>
+        </div>
+        <div class="mapper-field">
+          <label for="mapCategoryCol">Category Column *</label>
+          <select id="mapCategoryCol"></select>
+        </div>
+        <div class="mapper-field">
+          <label for="mapTypeCol">Income / Expense Column (Optional)</label>
+          <select id="mapTypeCol"></select>
+        </div>
+      </div>
+      <button type="button" class="primary-btn" id="confirmMappingBtn" style="width:100%;">Continue to App &rarr;</button>
+    </div>
+
+    <div class="upload-tips">
+      <div class="tip-box">
+        <div class="tip-title">Kaggle Ready</div>
+        <div class="tip-desc">Automatically recognizes common Kaggle expense, budget, and household transaction columns.</div>
+      </div>
+      <div class="tip-box">
+        <div class="tip-title">Auto Cleanup</div>
+        <div class="tip-desc">Removes duplicate rows, fixes mixed date formats, and groups similar category names.</div>
+      </div>
+      <div class="tip-box">
+        <div class="tip-title">Smart Forecast</div>
+        <div class="tip-desc">Estimates your upcoming monthly spending from your historical trend in one click.</div>
+      </div>
+    </div>
+
+    <div class="creators-credit-bar">
+      <span>Built by</span>
+      <b>Abdul Ahad</b>
+      <span>&middot;</span>
+      <b>Muhammad Abdullah</b>
+      <span>&middot;</span>
+      <b>Abdur Rehman Jadoon</b>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     MULTI-PAGE APPLICATION WORKSPACE (EACH PART ON ITS OWN SEPARATE PAGE)
+     ===================================================================== -->
+<div class="dashboard-workspace" id="dashboardWorkspace">
+
+  <header class="top-header" id="topHeader">
+    <div class="top-header-inner">
+      <div class="header-brand">
+        <div class="header-logo-svg" aria-hidden="true">__LOGO_SVG__</div>
+        <span class="header-brand-name">ExpenseWise</span>
+        <span class="file-badge" id="activeFileBadge">dataset.csv</span>
+      </div>
+
+      <!-- Separate Page Switcher -->
+      <nav class="header-nav" id="pageNav" aria-label="Application Pages">
+        <button type="button" class="nav-link active" data-page-btn="overview">1. Overview</button>
+        <button type="button" class="nav-link" data-page-btn="categories">2. Categories</button>
+        <button type="button" class="nav-link" data-page-btn="forecast">3. Forecast</button>
+        <button type="button" class="nav-link" data-page-btn="cleanup">4. Data Cleanup</button>
+        <button type="button" class="nav-link" data-page-btn="transactions">5. Transactions</button>
+        <button type="button" class="nav-link" data-page-btn="team">Team</button>
+      </nav>
+
+      <div class="header-controls">
+        <select class="currency-select" id="headerCurrencySelect" title="Display Currency">
+          <option value="$">$</option>
+          <option value="Rs. ">Rs.</option>
+          <option value="₹">₹</option>
+          <option value="€">€</option>
+          <option value="£">£</option>
+        </select>
+        <button type="button" class="secondary-btn" id="openQuickSearchBtn" title="Quick Switch (Ctrl+K)">
+          <span>Switch</span>
+          <span class="mono" style="font-size:0.68rem;opacity:0.7;">&#8984;K</span>
+        </button>
+        <button type="button" class="secondary-btn" id="openAddDrawerBtn">+ Add Entry</button>
+        <label class="secondary-btn navy-btn" style="cursor:pointer;">
+          <span>New CSV</span>
+          <input type="file" id="headerCsvInput" accept=".csv,text/csv" style="display:none;" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+
+    <!-- Global Time & Budget Filter Bar (Shown on analytical pages) -->
+    <section class="filter-card" id="globalFilterBar" aria-label="Time and Budget Controls">
+      <div>
+        <div class="filter-group-label"><span>Time Period</span></div>
+        <div class="pill-row" id="periodPills"></div>
+      </div>
+
+      <div>
+        <div class="filter-group-label">
+          <span>Active Categories</span>
+          <button type="button" id="resetCategoriesBtn" style="border:none;background:none;color:var(--orange);font-weight:700;font-size:0.72rem;cursor:pointer;">Select All</button>
+        </div>
+        <div class="pill-row" id="categoryPills"></div>
+      </div>
+
+      <div class="range-control">
+        <div class="filter-group-label">
+          <span>Monthly Budget Goal</span>
+          <span class="mono" id="budgetGoalLabel" style="color:var(--navy);font-weight:700;">--</span>
+        </div>
+        <input type="range" id="budgetGoalSlider" min="100" max="10000" step="50" value="1000" />
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 1: OVERVIEW
+         ================================================================= -->
+    <section class="app-page active-page" id="page-overview" data-page="overview">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Your Money at a Glance</h2>
+          <p class="section-subtitle" id="overviewSubtitle">Monthly summary across your uploaded records</p>
+        </div>
+        <div class="segmented" id="cashflowModeToggle">
+          <button type="button" class="seg-item active" data-mode="bars">Monthly Bars</button>
+          <button type="button" class="seg-item" data-mode="line">Trend Line</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <article class="card top-navy">
+          <div class="kpi-label" id="kpi1Label">Total Income</div>
+          <div class="kpi-figure" id="kpi1Value">--</div>
+          <div class="kpi-note" id="kpi1Note"></div>
+          <span class="badge pos" id="kpi1Badge">--</span>
+        </article>
+
+        <article class="card top-navy">
+          <div class="kpi-label">Total Spent</div>
+          <div class="kpi-figure" id="kpi2Value">--</div>
+          <div class="kpi-note" id="kpi2Note"></div>
+          <span class="badge neutral" id="kpi2Badge">--</span>
+        </article>
+
+        <article class="card top-navy">
+          <div class="kpi-label" id="kpi3Label">Net Saved</div>
+          <div class="kpi-figure" id="kpi3Value">--</div>
+          <div class="kpi-note" id="kpi3Note"></div>
+          <span class="badge pos" id="kpi3Badge">--</span>
+        </article>
+
+        <article class="card top-orange">
+          <div class="kpi-label" id="kpi4Label">Next Month Estimate</div>
+          <div class="kpi-figure" id="kpi4Value">--</div>
+          <div class="kpi-note" id="kpi4Note"></div>
+          <span class="badge orange" id="kpi4Badge">--</span>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title" id="cashflowChartTitle">Monthly Spending Over Time</div>
+            <div style="font-size:0.76rem;color:var(--muted);" id="cashflowChartHint">Hover any bar or point to inspect that month's totals</div>
+          </div>
+          <div class="legend-row" id="cashflowLegend"></div>
+        </div>
+        <div class="chart-stage" id="cashflowChartStage"></div>
+      </article>
+
+      <div class="page-step-footer">
+        <span style="font-size:0.79rem;color:var(--muted);">Page 1 of 5 &middot; Overview</span>
+        <button type="button" class="primary-btn" data-goto-page="categories">Next: Categories &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 2: CATEGORIES
+         ================================================================= -->
+    <section class="app-page" id="page-categories" data-page="categories">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Where Your Money Goes</h2>
+          <p class="section-subtitle">Click any category bar or donut slice to inspect purchase details</p>
+        </div>
+      </div>
+
+      <div class="two-col-asymmetric">
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Top Spending Categories</div>
+          </div>
+          <div class="chart-stage" id="categoryBarStage"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Share of Total Spending</div>
+          </div>
+          <div class="chart-stage" id="donutChartStage" style="min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div>
+          <div class="takeaway-list" id="takeawayList"></div>
+        </article>
+      </div>
+
+      <div class="page-step-footer">
+        <button type="button" class="secondary-btn" data-goto-page="overview">&larr; Back: Overview</button>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 2 of 5 &middot; Categories</span>
+        <button type="button" class="primary-btn" data-goto-page="forecast">Next: Forecast &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 3: SPENDING FORECAST
+         ================================================================= -->
+    <section class="app-page" id="page-forecast" data-page="forecast">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Future Spending Forecast</h2>
+          <p class="section-subtitle">Estimates your upcoming monthly spending based on your historical trend</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surface);padding:7px 14px;border-radius:10px;border:1px solid var(--border);">
+          <span style="font-size:0.77rem;font-weight:700;color:var(--muted);">Months Ahead:</span>
+          <input type="range" id="forecastMonthsSlider" min="1" max="6" step="1" value="3" style="accent-color:var(--orange);width:110px;cursor:pointer;" />
+          <span class="mono" id="forecastMonthsLabel" style="font-size:0.80rem;font-weight:700;color:var(--orange);">3 Months</span>
+        </div>
+      </div>
+
+      <article class="card top-orange" style="margin-bottom:18px;">
+        <div class="card-head">
+          <div class="card-title">Past Monthly Spending vs. Predicted Trend</div>
+          <div class="legend-row">
+            <span><i class="legend-swatch" style="background:#020930;"></i>Actual Monthly Spend</span>
+            <span><i class="legend-swatch" style="background:#5A627A;"></i>Overall Trend</span>
+            <span><i class="legend-swatch" style="background:#FF5A1F;"></i>Forecast &amp; Expected Range</span>
+          </div>
+        </div>
+        <div class="chart-stage" id="forecastChartStage"></div>
+      </article>
+
+      <div class="two-col-even">
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Upcoming Monthly Estimates</div>
+          </div>
+          <div class="forecast-list" id="forecastScheduleList"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">How Reliable Is This Forecast?</div>
+          </div>
+          <div id="forecastPlainSummary" style="font-size:0.85rem;line-height:1.65;color:var(--muted);"></div>
+        </article>
+      </div>
+
+      <div class="page-step-footer">
+        <button type="button" class="secondary-btn" data-goto-page="categories">&larr; Back: Categories</button>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 3 of 5 &middot; Forecast</span>
+        <button type="button" class="primary-btn" data-goto-page="cleanup">Next: Data Cleanup &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 4: DATA CLEANUP
+         ================================================================= -->
+    <section class="app-page" id="page-cleanup" data-page="cleanup">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Automatic Data Cleanup</h2>
+          <p class="section-subtitle">How ExpenseWise prepared and standardized your uploaded CSV file</p>
+        </div>
+        <button type="button" class="secondary-btn navy-btn" id="cleanupDownloadBtn">Download Cleaned CSV</button>
+      </div>
+
+      <div class="cleanup-kpi-grid" id="cleanupKpiGrid"></div>
+
+      <div class="two-col-even">
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">What Was Cleaned Automatically</div>
+          </div>
+          <div class="takeaway-list" style="margin-top:4px;">
+            <div class="takeaway-item"><b>Duplicate removal:</b> Identical repeated rows in your CSV were detected and skipped so spending totals aren't double-counted.</div>
+            <div class="takeaway-item"><b>Date &amp; amount formatting:</b> Mixed date styles and currency symbols were converted into clean, sortable numbers and calendar months.</div>
+            <div class="takeaway-item highlight"><b>Category grouping:</b> Variations in spelling, capitalization, and missing labels were tidied into consistent spending categories.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Sample Cleaned Records</div>
+          </div>
+          <div id="cleanupSamplePreview" class="forecast-list"></div>
+        </article>
+      </div>
+
+      <div class="page-step-footer">
+        <button type="button" class="secondary-btn" data-goto-page="forecast">&larr; Back: Forecast</button>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 4 of 5 &middot; Data Cleanup</span>
+        <button type="button" class="primary-btn" data-goto-page="transactions">Next: Transactions &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 5: TRANSACTIONS
+         ================================================================= -->
+    <section class="app-page" id="page-transactions" data-page="transactions">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">All Cleaned Transactions</h2>
+          <p class="section-subtitle">Search, filter by type, add new entries, or export your cleaned CSV</p>
+        </div>
+        <button type="button" class="secondary-btn navy-btn" id="downloadCleanedCsvBtn">Download Cleaned CSV</button>
+      </div>
+
+      <article class="card">
+        <div class="table-toolbar">
+          <input type="text" class="search-input" id="txSearchInput" placeholder="Search by category, description, or payment method..." />
+          <div class="segmented" id="txTypeToggle">
+            <button type="button" class="seg-item active" data-type="All">All</button>
+            <button type="button" class="seg-item" data-type="Expense">Expenses</button>
+            <button type="button" class="seg-item" data-type="Income">Income</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="tx-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Payment</th>
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="page-step-footer">
+        <button type="button" class="secondary-btn" data-goto-page="cleanup">&larr; Back: Data Cleanup</button>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 5 of 5 &middot; Transactions</span>
+        <button type="button" class="secondary-btn" data-goto-page="team">Meet the Team &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 6: TEAM / CREATORS
+         ================================================================= -->
+    <section class="app-page" id="page-team" data-page="team">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">The ExpenseWise Team</h2>
+          <p class="section-subtitle">Design, data pipeline, and forecasting contributors</p>
+        </div>
+      </div>
+
+      <div class="team-grid">
+        <article class="card top-navy">
+          <div class="avatar-circle">AA</div>
+          <h3 style="font-size:1.08rem;font-weight:800;margin-bottom:4px;">Abdul Ahad</h3>
+          <div style="font-size:0.76rem;font-weight:700;color:var(--orange);margin-bottom:10px;">Overview Analytics &amp; Visual Experience</div>
+          <p style="font-size:0.82rem;line-height:1.55;color:var(--muted);">
+            Designed the multi-page interface, monthly cashflow overview charts, and interactive budget goal tracking.
+          </p>
+        </article>
+
+        <article class="card top-orange">
+          <div class="avatar-circle" style="background:var(--orange);">MA</div>
+          <h3 style="font-size:1.08rem;font-weight:800;margin-bottom:4px;">Muhammad Abdullah</h3>
+          <div style="font-size:0.76rem;font-weight:700;color:var(--orange);margin-bottom:10px;">Spending Forecast &amp; Trend Modeling</div>
+          <p style="font-size:0.82rem;line-height:1.55;color:var(--muted);">
+            Built the monthly expenditure forecasting engine, expected range confidence bands, and forecast reliability checks.
+          </p>
+        </article>
+
+        <article class="card top-navy">
+          <div class="avatar-circle">AR</div>
+          <h3 style="font-size:1.08rem;font-weight:800;margin-bottom:4px;">Abdur Rehman Jadoon</h3>
+          <div style="font-size:0.76rem;font-weight:700;color:var(--orange);margin-bottom:10px;">CSV Data Cleanup &amp; Category Intelligence</div>
+          <p style="font-size:0.82rem;line-height:1.55;color:var(--muted);">
+            Engineered the universal CSV parser, duplicate and date cleanup pipeline, and automated category grouping.
+          </p>
+        </article>
+      </div>
+
+      <div class="page-step-footer">
+        <button type="button" class="secondary-btn" data-goto-page="transactions">&larr; Back: Transactions</button>
+        <button type="button" class="primary-btn" data-goto-page="overview">Return to Overview &rarr;</button>
+      </div>
+    </section>
+
+    <footer class="creators-credit-bar" style="margin-top:34px;">
+      <span>ExpenseWise</span>
+      <span>&middot;</span>
+      <b>Abdul Ahad</b>
+      <span>&middot;</span>
+      <b>Muhammad Abdullah</b>
+      <span>&middot;</span>
+      <b>Abdur Rehman Jadoon</b>
+    </footer>
+
+  </main>
+</div>
+
+<!-- Quick-View Category Modal -->
+<div class="overlay-backdrop" id="categoryModal">
+  <div class="modal-card" id="categoryModalContent"></div>
+</div>
+
+<!-- Quick Page Switcher (Cmd/Ctrl + K) Modal -->
+<div class="overlay-backdrop" id="quickSearchModal">
+  <div class="modal-card" style="padding:16px;">
+    <input type="text" class="search-input" id="quickSearchInput" style="width:100%;margin-bottom:10px;" placeholder="Switch to a page, filter a category, or download CSV..." />
+    <div id="quickSearchList" style="display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Slide-Over Add Transaction Drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="side-drawer" id="addEntryDrawer" aria-label="Add Transaction">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:16px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--orange);">New Record</div>
+        <h3 style="font-size:1.12rem;font-weight:800;">Add a Transaction</h3>
+      </div>
+      <button type="button" class="secondary-btn" id="closeAddDrawerBtn">&times; Close</button>
+    </div>
+
+    <div class="form-field">
+      <label for="addTypeInput">Type</label>
+      <select id="addTypeInput">
+        <option value="Expense">Expense</option>
+        <option value="Income">Income</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="addDateInput">Date</label>
+      <input type="date" id="addDateInput" />
+    </div>
+    <div class="form-field">
+      <label for="addCategoryInput">Category</label>
+      <input type="text" id="addCategoryInput" placeholder="e.g., Food, Rent, Transport" />
+    </div>
+    <div class="form-field">
+      <label for="addAmountInput">Amount</label>
+      <input type="number" id="addAmountInput" min="0.01" step="any" placeholder="e.g., 45.00" />
+    </div>
+    <div class="form-field">
+      <label for="addMethodInput">Payment Method</label>
+      <input type="text" id="addMethodInput" value="Card" placeholder="e.g., Cash, Card, Bank Transfer" />
+    </div>
+    <div class="form-field">
+      <label for="addDescInput">Short Note (Optional)</label>
+      <input type="text" id="addDescInput" placeholder="e.g., Weekly groceries" />
+    </div>
+  </div>
+
+  <button type="button" class="primary-btn" id="saveEntryBtn" style="width:100%;">Save &amp; Update Charts</button>
+</aside>
+
+<div class="chart-tooltip" id="chartTooltip"></div>
+<div class="toast-stack" id="toastStack"></div>
