@@ -52,8 +52,9 @@ ExpenseWise organizes every part of the workflow onto its own clean, separate pa
 | **2. Categories** | Where money goes | Ranked category bars, Category Share donut chart, click-to-inspect category popups, and 3 auto-generated plain-English insights. |
 | **3. Forecast** | Future spending estimate | Predicts 1 to 6 upcoming months using Linear Regression, shows an expected low–high range, and explains reliability in plain English. |
 | **4. Data Cleanup** | Cleaning audit | Shows exact counts of original rows, duplicates removed, incomplete rows skipped, categories repaired, and sample cleaned rows. |
-| **5. Transactions** | Explore & edit records | Search bar, `All / Expenses / Income` filter, `+ Add Entry` drawer to add new live records, and **Download Cleaned CSV**. |
-| **6. Team** | Contributors | Highlights each team member's role in building ExpenseWise. |
+| **5. Outliers** | Spot extreme spikes | Uses per-category IQR limits (`3×` or `1.5×`) to remove or cap extreme amounts, displays a log-scale outlier chart, and shows live Before vs. After forecast error. |
+| **6. Transactions** | Explore & edit records | Search bar, `All / Expenses / Income` filter, `+ Add Entry` drawer to add new live records, and **Download Cleaned CSV**. |
+| **7. Team** | Contributors | Highlights each team member's role in building ExpenseWise. |
 
 ---
 
@@ -108,4 +109,4 @@ To confirm all cleaning, forecasting, logo, and multi-page UI checks pass:
 python -m pytest -v
 ```
 
-Expected output: **9 passed**.
+Expected output: **11 passed**.

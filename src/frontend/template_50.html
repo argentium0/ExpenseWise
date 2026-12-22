@@ -114,8 +114,9 @@
         <button type="button" class="nav-link active" data-page-btn="overview">1. Overview</button>
         <button type="button" class="nav-link" data-page-btn="categories">2. Categories</button>
         <button type="button" class="nav-link" data-page-btn="forecast">3. Forecast</button>
-        <button type="button" class="nav-link" data-page-btn="cleanup">4. Data Cleanup</button>
-        <button type="button" class="nav-link" data-page-btn="transactions">5. Transactions</button>
+        <button type="button" class="nav-link" data-page-btn="cleanup">4. Cleanup</button>
+        <button type="button" class="nav-link" data-page-btn="outliers">5. Outliers</button>
+        <button type="button" class="nav-link" data-page-btn="transactions">6. Transactions</button>
         <button type="button" class="nav-link" data-page-btn="team">Team</button>
       </nav>
 
@@ -223,7 +224,7 @@
       </article>
 
       <div class="page-step-footer">
-        <span style="font-size:0.79rem;color:var(--muted);">Page 1 of 5 &middot; Overview</span>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 1 of 6 &middot; Overview</span>
         <button type="button" class="primary-btn" data-goto-page="categories">Next: Categories &rarr;</button>
       </div>
     </section>
@@ -258,7 +259,7 @@
 
       <div class="page-step-footer">
         <button type="button" class="secondary-btn" data-goto-page="overview">&larr; Back: Overview</button>
-        <span style="font-size:0.79rem;color:var(--muted);">Page 2 of 5 &middot; Categories</span>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 2 of 6 &middot; Categories</span>
         <button type="button" class="primary-btn" data-goto-page="forecast">Next: Forecast &rarr;</button>
       </div>
     </section>
@@ -309,7 +310,7 @@
 
       <div class="page-step-footer">
         <button type="button" class="secondary-btn" data-goto-page="categories">&larr; Back: Categories</button>
-        <span style="font-size:0.79rem;color:var(--muted);">Page 3 of 5 &middot; Forecast</span>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 3 of 6 &middot; Forecast</span>
         <button type="button" class="primary-btn" data-goto-page="cleanup">Next: Data Cleanup &rarr;</button>
       </div>
     </section>
@@ -350,13 +351,128 @@
 
       <div class="page-step-footer">
         <button type="button" class="secondary-btn" data-goto-page="forecast">&larr; Back: Forecast</button>
-        <span style="font-size:0.79rem;color:var(--muted);">Page 4 of 5 &middot; Data Cleanup</span>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 4 of 6 &middot; Data Cleanup</span>
+        <button type="button" class="primary-btn" data-goto-page="outliers">Next: Outliers &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 5: OUTLIER DETECTION & REMOVAL
+         ================================================================= -->
+    <section class="app-page" id="page-outliers" data-page="outliers">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Outlier Detection &amp; Handling</h2>
+          <p class="section-subtitle">Automatically spots unusually extreme transactions per category so one spike doesn't distort your charts or forecast</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <div class="segmented" id="outlierMethodToggle" title="Choose how detected outliers are handled">
+            <button type="button" class="seg-item active" data-omethod="remove">Remove</button>
+            <button type="button" class="seg-item" data-omethod="cap">Cap at Limit</button>
+            <button type="button" class="seg-item" data-omethod="off">Keep All</button>
+          </div>
+          <div class="segmented" id="outlierSensToggle" title="IQR fence sensitivity">
+            <button type="button" class="seg-item active" data-omult="3">Standard (3&times; IQR)</button>
+            <button type="button" class="seg-item" data-omult="1.5">Strict (1.5&times; IQR)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <article class="card top-orange">
+          <div class="kpi-label">Outliers Detected</div>
+          <div class="kpi-figure" id="outKpiCount">0</div>
+          <div class="kpi-note" id="outKpiShare">0.0% of transactions</div>
+          <span class="badge orange" id="outKpiDir">0 high &middot; 0 low</span>
+        </article>
+
+        <article class="card top-navy">
+          <div class="kpi-label">Active Handling</div>
+          <div class="kpi-figure" id="outKpiMode">Removed</div>
+          <div class="kpi-note" id="outKpiGroups">0 categories checked</div>
+          <span class="badge neutral" id="outKpiRule">3.0&times; IQR rule</span>
+        </article>
+
+        <article class="card top-navy">
+          <div class="kpi-label">Total Amount Adjusted</div>
+          <div class="kpi-figure" id="outKpiAdjusted">--</div>
+          <div class="kpi-note" id="outKpiAdjustedNote">Removed from monthly totals</div>
+          <span class="badge neutral" id="outKpiRemaining">-- rows active</span>
+        </article>
+
+        <article class="card top-navy">
+          <div class="kpi-label">Forecast Error Impact</div>
+          <div class="kpi-figure" id="outKpiMaeAfter">--</div>
+          <div class="kpi-note" id="outKpiMaeBefore">Before handling: --</div>
+          <span class="badge pos" id="outKpiMaeDelta">MAE impact</span>
+        </article>
+      </div>
+
+      <article class="card" style="margin-bottom:18px;">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Transaction Spread &amp; Outliers by Category (Log Scale)</div>
+            <div style="font-size:0.76rem;color:var(--muted);">Normal purchases sit to the left of each category's grey limit line; orange dots mark detected outliers</div>
+          </div>
+          <div class="legend-row">
+            <span><i class="legend-swatch" style="background:#020930;"></i>Normal</span>
+            <span><i class="legend-swatch" style="background:#FF5A1F;"></i>Outlier</span>
+            <span><i class="legend-swatch" style="background:#5A627A;"></i>Upper Limit</span>
+          </div>
+        </div>
+        <div class="chart-stage" id="outlierStripStage"></div>
+      </article>
+
+      <div class="two-col-even">
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Category Limits (IQR Bounds)</div>
+          </div>
+          <div class="table-scroll" style="max-height:300px;">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th style="text-align:right;">Median</th>
+                  <th style="text-align:right;">Upper Limit</th>
+                  <th style="text-align:right;">Flagged</th>
+                </tr>
+              </thead>
+              <tbody id="outlierFencesBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Flagged Outlier Transactions</div>
+          </div>
+          <div class="table-scroll" style="max-height:300px;">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th style="text-align:right;">Amount</th>
+                  <th style="text-align:right;">Limit</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="outlierRowsBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <div class="page-step-footer">
+        <button type="button" class="secondary-btn" data-goto-page="cleanup">&larr; Back: Data Cleanup</button>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 5 of 6 &middot; Outliers</span>
         <button type="button" class="primary-btn" data-goto-page="transactions">Next: Transactions &rarr;</button>
       </div>
     </section>
 
     <!-- =================================================================
-         PAGE 5: TRANSACTIONS
+         PAGE 6: TRANSACTIONS
          ================================================================= -->
     <section class="app-page" id="page-transactions" data-page="transactions">
       <div class="section-header">
@@ -395,8 +511,8 @@
       </article>
 
       <div class="page-step-footer">
-        <button type="button" class="secondary-btn" data-goto-page="cleanup">&larr; Back: Data Cleanup</button>
-        <span style="font-size:0.79rem;color:var(--muted);">Page 5 of 5 &middot; Transactions</span>
+        <button type="button" class="secondary-btn" data-goto-page="outliers">&larr; Back: Outliers</button>
+        <span style="font-size:0.79rem;color:var(--muted);">Page 6 of 6 &middot; Transactions</span>
         <button type="button" class="secondary-btn" data-goto-page="team">Meet the Team &rarr;</button>
       </div>
     </section>

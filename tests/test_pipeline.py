@@ -22,6 +22,7 @@ from src.categorization import standardize_category, standardize_payment_method
 from src.chart_theme import MIDNIGHT_NAVY, SAFETY_ORANGE
 from src.data_loader import load_finance_csv, normalize_schema
 from src.frontend.builder import LOGO_PATH, build_expensewise_html, load_logo_svg
+from src.outliers import compute_group_fences, handle_outliers, plot_outlier_overview
 from src.prediction import plot_expenditure_forecast, train_and_predict_expenditure
 from src.preprocessing import calculate_monthly_totals, preprocess_transactions
 from src.ui_components import format_pkr_compact, format_pkr_exact
@@ -52,8 +53,10 @@ def test_upload_first_multipage_app_and_three_team_members() -> None:
     assert 'aria-label="ExpenseWise 3D Symbol"' in html_bundle
 
     # Separate multi-page views for each distinct part of the app
-    for page in ("overview", "categories", "forecast", "cleanup", "transactions", "team"):
+    for page in ("overview", "categories", "forecast", "cleanup", "outliers", "transactions", "team"):
         assert f'data-page="{page}"' in html_bundle, f"Missing separate page: {page}"
+    assert 'id="outlierMethodToggle"' in html_bundle
+    assert 'id="outlierStripStage"' in html_bundle
 
     # All 3 team members credited cleanly
     for member in ("Abdul Ahad", "Muhammad Abdullah", "Abdur Rehman Jadoon"):
@@ -198,3 +201,59 @@ def test_prediction_rejects_too_few_months() -> None:
     )
     with pytest.raises(ValueError, match="At least 3 months"):
         train_and_predict_expenditure(tiny_df)
+
+
+def test_outlier_detection_remove_cap_and_off_modes() -> None:
+    # 10 normal Food rows (~500) + 1 extreme spike (50,000), plus 10 normal Rent rows (~1,200)
+    rows = []
+    for i in range(10):
+        rows.append({"transaction_date": f"2026-01-{i+1:02d}", "category": "Food", "amount": 480.0 + i * 5, "transaction_type": "Expense"})
+        rows.append({"transaction_date": f"2026-01-{i+1:02d}", "category": "Rent", "amount": 1200.0, "transaction_type": "Expense"})
+    rows.append({"transaction_date": "2026-01-20", "category": "Food", "amount": 50000.0, "transaction_type": "Expense"})
+    df = pd.DataFrame(rows)
+
+    removed_df, rem_rep, flagged = handle_outliers(df, method="remove", multiplier=3.0)
+    assert rem_rep.outliers_detected == 1
+    assert rem_rep.high_outliers == 1
+    assert rem_rep.rows_removed == 1
+    assert len(removed_df) == len(df) - 1
+    assert len(flagged) == 1 and float(flagged["amount"].iloc[0]) == 50000.0
+    # Rent (~1,200) must never be flagged against Food (~500)
+    assert (removed_df["category"] == "Rent").sum() == 10
+
+    capped_df, cap_rep, _ = handle_outliers(df, method="cap", multiplier=3.0)
+    assert len(capped_df) == len(df)
+    assert cap_rep.values_capped == 1
+    assert cap_rep.rows_removed == 0
+    assert capped_df["amount"].max() < 50000.0
+
+    off_df, off_rep, _ = handle_outliers(df, method="off", multiplier=3.0)
+    assert len(off_df) == len(df)
+    assert off_rep.outliers_detected == 1
+    assert off_rep.amount_before == off_rep.amount_after
+
+    fig = plot_outlier_overview(df, multiplier=3.0)
+    assert isinstance(fig, go.Figure)
+    assert len(fig.data) >= 2
+
+
+def test_outlier_spread_floor_and_param_validation() -> None:
+    # Fixed-price Rent (IQR = 0) with one tiny +5% increase should NOT be flagged thanks to SPREAD_FLOOR
+    rows = [
+        {"transaction_date": f"2026-01-{i+1:02d}", "category": "Rent", "amount": 1000.0, "transaction_type": "Expense"}
+        for i in range(9)
+    ]
+    rows.append({"transaction_date": "2026-01-15", "category": "Rent", "amount": 1050.0, "transaction_type": "Expense"})
+    df = pd.DataFrame(rows)
+    fences = compute_group_fences(df, multiplier=3.0)
+    assert len(fences) == 1 and fences["iqr"].iloc[0] == pytest.approx(100.0)
+    _, rep, _ = handle_outliers(df, method="remove", multiplier=3.0)
+    assert rep.outliers_detected == 0
+
+    with pytest.raises(ValueError, match="method must be one of"):
+        handle_outliers(df, method="invalid")
+    with pytest.raises(ValueError, match="multiplier must be positive"):
+        handle_outliers(df, multiplier=0)
+    with pytest.raises(ValueError, match="min_group_size"):
+        handle_outliers(df, min_group_size=2)
+

@@ -67,13 +67,16 @@ User Kaggle CSV Upload
 [2. Data Preprocessing & Fuzzy Cleaning]    ──► src/preprocessing.py & src/categorization.py
         │
         ▼
-[3. Monthly & Category Aggregation (EDA)]   ──► src/analysis.py (KPIs, Bar/Donut/Line Visuals)
+[3. Per-Category IQR Outlier Handling]      ──► src/outliers.py (Remove / Cap / Off)
         │
         ▼
-[4. Linear Regression & Holdout MAE Engine] ──► src/prediction.py (OLS Fit + 1–6M Forecast)
+[4. Monthly & Category Aggregation (EDA)]   ──► src/analysis.py (KPIs, Bar/Donut/Line Visuals)
         │
         ▼
-[5. Multi-Page Web Application (Streamlit)] ──► app.py + src/frontend/ + assets/expensewise_logo.svg
+[5. Linear Regression & Holdout MAE Engine] ──► src/prediction.py (OLS Fit + 1–6M Forecast)
+        │
+        ▼
+[6. Multi-Page Web Application (Streamlit)] ──► app.py + src/frontend/ + assets/expensewise_logo.svg
 ```
 
 ### Technology Stack
@@ -114,6 +117,17 @@ Every uploaded CSV passes through a deterministic 6-step preprocessing pipeline:
 5. **Missing-Value Handling & Fuzzy Typo Repair:** Unrecoverable rows with null/unparseable dates or zero/null amounts are dropped. Missing categories are inferred via description keyword matching, and misspelled categories (such as `Educaton`, `Utilties`, `Rentt`, `Fod`, `Travl`) are repaired using **Levenshtein edit distance** ($\le 1$ edit for short words $\le 4$ chars; $\le 2$ edits for longer words) against canonical category targets.
 6. **Chronological Monthly Aggregation:** Records are sorted chronologically and aggregated into monthly income, monthly expenditure, remaining balance, and month-over-month percentage change.
 
+### 6.1 Statistical Outlier Detection and Handling (`src/outliers.py`)
+Real-world financial exports frequently contain extreme anomalous values (e.g., corrupted decimals or synthetic billion-unit spikes) that severely distort Ordinary Least Squares regression. Between cleanup and monthly aggregation, ExpenseWise runs a dedicated **per-category Interquartile Range (IQR)** outlier detector grouped by `(transaction_type, category)` (minimum group size $n \ge 8$) so high-ticket categories such as `Rent` are never compared against micro-ticket categories such as `Coffee` or `Snacks`:
+
+$$\text{IQR} = \max\left(Q_3 - Q_1,\; 0.10 \times |\text{median}|\right)$$
+
+$$\text{Lower Fence} = \max(0,\; Q_1 - k \cdot \text{IQR}), \qquad \text{Upper Fence} = Q_3 + k \cdot \text{IQR}$$
+
+- **Spread Floor (`10%` of median):** Prevents fixed-price categories where $Q_1 = Q_3$ ($\text{IQR} = 0$, such as identical monthly rent payments) from falsely flagging a modest rent increase.
+- **Default Multiplier ($k = 3.0$, Tukey's "far out" fence):** Empirically selected over $k = 1.5$ because personal spending distributions are right-skewed; $k = 3.0$ eliminates **0% false positives** on clean ledgers while removing 95%–100% of extreme error on noisy datasets. Both `3.0×` and `1.5×` are selectable live on the dedicated **Outliers** page.
+- **Handling Modes:** Users can switch live between **Remove** (drop flagged outliers before aggregation, default), **Cap at Limit** (Winsorize flagged amounts to the nearest fence while keeping every row), and **Keep All / Off** (detect and report without modifying values).
+
 ---
 
 ## 7. Exploratory Data Analysis (EDA) and Multi-Page Design
@@ -124,8 +138,9 @@ To avoid information overload and make financial insights accessible to non-tech
 - **Page 2 — Categories:** Ranks expense categories via horizontal bars, renders a proportional Donut chart, provides click-to-inspect category detail popups, and auto-generates three plain-English spending takeaways directly from the uploaded data.
 - **Page 3 — Spending Forecast:** Presents the Linear Regression forecast chart (`1–6 months` ahead) with shaded `±MAE` expected-range cone, upcoming monthly estimate table, and a plain-English reliability explanation.
 - **Page 4 — Data Cleanup:** Audits the exact preprocessing impact (original rows, duplicates removed, incomplete rows skipped, categories standardized, clean rows ready) with a cleaned-sample preview and CSV export.
-- **Page 5 — Transactions:** Provides full-text search, `All / Expenses / Income` filtering, a slide-over `+ Add Entry` drawer that updates all charts and refits the model live, and cleaned CSV download.
-- **Page 6 — Team:** Credits the three contributors and their respective architectural domains.
+- **Page 5 — Outliers:** Dedicated outlier inspection workspace featuring live `Remove / Cap / Keep All` and `3× / 1.5× IQR` controls, Before vs. After Holdout MAE impact, an interactive log-scale strip chart per category, category fence bounds, and a table of every flagged transaction.
+- **Page 6 — Transactions:** Provides full-text search, `All / Expenses / Income` filtering, a slide-over `+ Add Entry` drawer that updates all charts and refits the model live, and cleaned CSV download.
+- **Page 7 — Team:** Credits the three contributors and their respective architectural domains.
 
 ---
 
@@ -163,18 +178,30 @@ Table 9.1 summarizes live execution of the ExpenseWise Python pipeline across al
 | `budgetwise_synthetic_dirty.csv` | 15,836 | 829 | 492 | 10,623 | 14,515 | 48 | `887,031.96` | `718,664.89` | `673,904.77` |
 | `budgetwise_finance_dataset.csv` | 15,900 | 900 | 805 | 13,170 | 14,195 | 48 | `1,409,396,264.77`* | `1,066,379,857.63`* | `1,210,603,623.76`* |
 
+### 9.1 Impact of Per-Category IQR Outlier Removal (`k = 3.0`, `method = "remove"`)
+
+Table 9.2 quantifies the exact chronological holdout MAE reduction achieved by ExpenseWise's outlier pipeline across all five datasets in `datasets/` (`scripts/benchmark_outliers.py`):
+
+| Dataset | Clean Rows | Outliers Flagged | Outlier Share | Holdout MAE (Before) | Holdout MAE (After) | Error Reduction |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `budgetwise_finance_dataset.csv` | 14,195 | 706 | 4.97% | `1,066,379,857.63` | `79,583.22` | **-100.0%** |
+| `budgetwise_synthetic_dirty.csv` | 14,515 | 560 | 3.86% | `718,664.89` | `7,130.99` | **-99.0%** |
+| `Daily Household Transactions.csv` | 2,399 | 272 | 11.34% | `127,261.23` | `6,391.83` | **-95.0%** |
+| `Personal_Finance_Dataset.csv` | 1,500 | 0 | 0.00% | `$4,593.94` | `$4,593.94` | **0.0% (0 FP)** |
+| `realistic_monthly_forecast_demo.csv` | 180 | 0 | 0.00% | `$29.44` (`R²=0.98`) | `$29.44` (`R²=0.98`) | **0.0% (0 FP)** |
+
 ### Key Analytical Observations
 1. **Preprocessing Impact:** On `budgetwise_synthetic_dirty.csv` and `budgetwise_finance_dataset.csv`, the pipeline automatically eliminated **829–900 duplicate rows**, dropped **492–805 malformed records**, and repaired **10,623–13,170 inconsistent category labels**.
-2. **Baseline Accuracy on Clean Personal Ledgers:** On `Personal_Finance_Dataset.csv` (60 months), OLS Linear Regression achieved a stable holdout MAE of **`$4,593.94`** against average monthly expenses near `$20,453`, demonstrating reliable baseline budget estimation.
-3. **Outlier Sensitivity Finding:** `budgetwise_finance_dataset.csv` contains intentional synthetic extreme-value anomalies (single-month spikes exceeding `6.0 × 10⁹`). Because OLS minimizes squared error, extreme outliers pull both the regression line and MAE upward—directly illustrating why IQR/Z-score outlier winsorization or robust regression (Huber / Quantile Regression) is a high-value future enhancement.
+2. **Dramatic Forecast Stabilization:** Per-category `3× IQR` outlier removal reduced chronological holdout MAE by **95.0% to 100.0%** across all three noisy Kaggle datasets (`budgetwise_finance_dataset.csv` dropped from `1.07 billion` to `79,583`; `budgetwise_synthetic_dirty.csv` dropped from `718,665` to `7,131`; `Daily Household Transactions.csv` dropped from `127,261` to `6,392`).
+3. **Zero False Positives on Clean Ledgers:** On both `Personal_Finance_Dataset.csv` and `realistic_monthly_forecast_demo.csv`, `3× IQR` flagged **zero** valid transactions, preserving clean baseline forecasts (`$4,593.94` and `$29.44` MAE with `R² = 0.9828`).
 
 ---
 
 ## 10. Software Verification and Automated Testing
 
-An automated `pytest` suite (`tests/test_pipeline.py`) validates nine critical behaviors on every code change:
+An automated `pytest` suite (`tests/test_pipeline.py`) validates eleven critical behaviors on every code change:
 1. Standalone 3D SVG logo integrity (valid XML, pure geometric `<polygon>` facets, zero `<text>` tags, strict brand palette).
-2. Upload-first multi-page application bundle verification (all 6 pages mounted, 3 team members present, zero preloaded sample data).
+2. Upload-first multi-page application bundle verification (all 7 pages including `outliers` mounted, 3 team members present, zero preloaded sample data).
 3. Flexible Kaggle CSV header normalization (`Date`, `Subcategory`, `Value`, `Income/Expense`, `Mode`).
 4. Category alias and payment-method standardization.
 5. Compact currency formatting preventing KPI truncation (`Rs. 1.61M` + exact sub-label).
@@ -182,8 +209,10 @@ An automated `pytest` suite (`tests/test_pipeline.py`) validates nine critical b
 7. EDA summary calculations and interactive Plotly chart generation.
 8. Linear Regression model training, chronological holdout MAE computation, and forecast cone rendering.
 9. Defensive validation rejecting insufficient historical series (`< 3` months).
+10. Per-category IQR outlier detection across `remove`, `cap`, and `off` modes plus Plotly log-scale outlier visualization.
+11. Spread-floor protection on fixed-price categories (`IQR = 0`) and strict input parameter validation.
 
-All **9 / 9 automated tests pass** cleanly (`python -m pytest -v`).
+All **11 / 11 automated tests pass** cleanly (`python -m pytest -v`).
 
 ---
 
@@ -200,7 +229,7 @@ All **9 / 9 automated tests pass** cleanly (`python -m pytest -v`).
 ## 12. Limitations and Future Work
 
 - **Linearity Assumption:** Simple Linear Regression models a constant monthly slope and does not explicitly capture recurring seasonal cycles (e.g., holiday or annual spikes). Future iterations can incorporate seasonal dummy variables, Prophet, or SARIMA models.
-- **Extreme Outlier Sensitivity:** As observed in `budgetwise_finance_dataset.csv`, unclipped extreme values skew OLS fits; adding an optional IQR outlier-capping toggle will further stabilize forecasts.
+- **Contextual / Seasonal Anomalies:** Univariate per-category IQR reliably detects magnitude spikes, while future iterations could add contextual anomaly detection (e.g., unusual spending timing or Isolation Forest across multi-feature vectors).
 - **Category-Level Forecasting:** Extending regression forecasting from aggregate monthly expenditure to individual categories (e.g., predicting next month's `Food` vs. `Utilities` separately).
 
 ---

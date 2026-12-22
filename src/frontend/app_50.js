@@ -24,7 +24,11 @@
     currency: "$",
     rawGrid: null,
     transactions: [],
+    handledTransactions: [],
     cleanupReport: null,
+    outlierMethod: "remove",
+    outlierMultiplier: 3.0,
+    outlierAnalysis: null,
     selectedPeriod: "ALL",
     selectedCategories: new Set(),
     budgetGoal: 1000,
@@ -598,13 +602,15 @@
       finalRows: cleaned.length,
     };
 
-    // Initialize filters & smart auto-scaled budget goal slider
+    // Initialize outlier handling, filters & smart auto-scaled budget goal slider
+    applyOutlierWorkflow();
     STATE.selectedPeriod = "ALL";
+    const activeTx = STATE.handledTransactions;
     STATE.selectedCategories = new Set(
-      cleaned.filter((t) => t.transaction_type === "Expense").map((t) => t.category)
+      activeTx.filter((t) => t.transaction_type === "Expense").map((t) => t.category)
     );
     if (STATE.selectedCategories.size === 0) {
-      cleaned.forEach((t) => STATE.selectedCategories.add(t.category));
+      activeTx.forEach((t) => STATE.selectedCategories.add(t.category));
     }
 
     calibrateBudgetSlider();
@@ -613,7 +619,7 @@
     document.getElementById("uploadGate").classList.add("hidden");
     document.getElementById("dashboardWorkspace").classList.add("active");
     document.getElementById("activeFileBadge").textContent =
-      `${STATE.fileName} · ${cleaned.length.toLocaleString("en-US")} rows`;
+      `${STATE.fileName} · ${activeTx.length.toLocaleString("en-US")} rows`;
 
     // Default date input in Add Entry drawer to latest CSV date
     document.getElementById("addDateInput").value = cleaned[cleaned.length - 1].transaction_date;
@@ -621,7 +627,12 @@
     renderFilterControls();
     refreshDashboard();
     switchToPage("overview");
-    showToast(`Loaded & cleaned ${cleaned.length.toLocaleString("en-US")} records from ${STATE.fileName}`);
+    const outCount = STATE.outlierAnalysis ? STATE.outlierAnalysis.outliersDetected : 0;
+    showToast(
+      outCount > 0
+        ? `Loaded ${cleaned.length.toLocaleString("en-US")} rows (${outCount} outliers handled)`
+        : `Loaded & cleaned ${cleaned.length.toLocaleString("en-US")} records from ${STATE.fileName}`
+    );
   }
 
   function openColumnMapper(rows, detected) {
@@ -671,10 +682,155 @@
     reader.readAsText(file);
   }
 
+  // ── Per-Category IQR Outlier Detection & Handling (mirrors src/outliers.py)
+  const OUTLIER_MIN_GROUP = 8;
+  const OUTLIER_SPREAD_FLOOR = 0.10;
+
+  function linearQuantile(sorted, q) {
+    if (!sorted.length) return 0;
+    const pos = (sorted.length - 1) * q;
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    if (lo === hi) return sorted[lo];
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  }
+
+  function computeQuickHoldoutMae(txList) {
+    const mMap = new Map();
+    txList.forEach((t) => {
+      if (t.transaction_type === "Expense") {
+        mMap.set(t.year_month, (mMap.get(t.year_month) || 0) + t.amount);
+      }
+    });
+    const months = Array.from(mMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map((e, i) => ({ x: i + 1, y: e[1] }));
+    if (months.length < 3) return null;
+
+    const fit = (arr) => {
+      const n = arr.length;
+      let sx = 0, sy = 0, sxy = 0, sxx = 0;
+      arr.forEach((p) => { sx += p.x; sy += p.y; sxy += p.x * p.y; sxx += p.x * p.x; });
+      const d = n * sxx - sx * sx;
+      const slope = d !== 0 ? (n * sxy - sx * sy) / d : 0;
+      return { slope, intercept: (sy - slope * sx) / n };
+    };
+    if (months.length >= 5) {
+      const nTest = Math.max(2, Math.round(months.length * 0.2));
+      const nTrain = months.length - nTest;
+      const f = fit(months.slice(0, nTrain));
+      const test = months.slice(nTrain);
+      return test.reduce((s, p) => s + Math.abs(p.y - Math.max(0, f.intercept + f.slope * p.x)), 0) / nTest;
+    }
+    const f = fit(months);
+    return months.reduce((s, p) => s + Math.abs(p.y - Math.max(0, f.intercept + f.slope * p.x)), 0) / months.length;
+  }
+
+  function applyOutlierWorkflow() {
+    const base = STATE.transactions;
+    const method = STATE.outlierMethod;
+    const mult = STATE.outlierMultiplier;
+
+    const groups = new Map();
+    base.forEach((t) => {
+      const key = `${t.transaction_type}||${t.category}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t.amount);
+    });
+
+    const fenceMap = new Map();
+    const fencesList = [];
+    let groupsSkipped = 0;
+
+    groups.forEach((vals, key) => {
+      if (vals.length < OUTLIER_MIN_GROUP) {
+        groupsSkipped++;
+        return;
+      }
+      const sorted = vals.slice().sort((a, b) => a - b);
+      const q1 = linearQuantile(sorted, 0.25);
+      const median = linearQuantile(sorted, 0.50);
+      const q3 = linearQuantile(sorted, 0.75);
+      const iqr = Math.max(q3 - q1, OUTLIER_SPREAD_FLOOR * Math.abs(median));
+      const lower = Math.max(0, q1 - mult * iqr);
+      const upper = q3 + mult * iqr;
+      const [txType, category] = key.split("||");
+      const fence = { key, txType, category, count: vals.length, q1, median, q3, iqr, lower, upper, flagged: 0 };
+      fenceMap.set(key, fence);
+      fencesList.push(fence);
+    });
+
+    const handled = [];
+    const flaggedRows = [];
+    let highCount = 0;
+    let lowCount = 0;
+    let amountBefore = 0;
+    let amountAfter = 0;
+
+    base.forEach((t) => {
+      amountBefore += t.amount;
+      const key = `${t.transaction_type}||${t.category}`;
+      const f = fenceMap.get(key);
+      const isHigh = Boolean(f && t.amount > f.upper);
+      const isLow = Boolean(f && t.amount < f.lower);
+      const isOutlier = isHigh || isLow;
+
+      if (isOutlier) {
+        if (isHigh) highCount++;
+        if (isLow) lowCount++;
+        f.flagged++;
+        flaggedRows.push({
+          transaction_date: t.transaction_date,
+          transaction_type: t.transaction_type,
+          category: t.category,
+          description: t.description,
+          originalAmount: t.amount,
+          fenceLimit: isHigh ? f.upper : f.lower,
+          direction: isHigh ? "high" : "low",
+        });
+
+        if (method === "remove") {
+          return;
+        }
+        if (method === "cap") {
+          const clipped = Math.round((isHigh ? f.upper : f.lower) * 100) / 100;
+          amountAfter += clipped;
+          handled.push(Object.assign({}, t, { amount: clipped }));
+          return;
+        }
+      }
+      amountAfter += t.amount;
+      handled.push(t);
+    });
+
+    fencesList.sort((a, b) => b.flagged - a.flagged || b.median - a.median);
+    flaggedRows.sort((a, b) => b.originalAmount - a.originalAmount);
+
+    STATE.handledTransactions = handled;
+    STATE.outlierAnalysis = {
+      method,
+      multiplier: mult,
+      rowsChecked: base.length,
+      groupsEvaluated: fencesList.length,
+      groupsSkipped,
+      outliersDetected: flaggedRows.length,
+      highOutliers: highCount,
+      lowOutliers: lowCount,
+      amountBefore,
+      amountAfter,
+      amountAdjusted: amountBefore - amountAfter,
+      fences: fencesList,
+      fenceMap,
+      flaggedRows,
+      maeBefore: computeQuickHoldoutMae(base),
+      maeAfter: computeQuickHoldoutMae(handled),
+    };
+  }
+
   // ── Dynamic Budget Goal Slider Auto-Scaler ───────────────────────────────
   function calibrateBudgetSlider() {
     const monthTotals = {};
-    STATE.transactions.forEach((t) => {
+    STATE.handledTransactions.forEach((t) => {
       if (t.transaction_type === "Expense") {
         monthTotals[t.year_month] = (monthTotals[t.year_month] || 0) + t.amount;
       }
@@ -699,7 +855,8 @@
 
   // ── Analytics & Linear Regression Computation ────────────────────────────
   function computeAnalytics() {
-    const allMonthsSorted = Array.from(new Set(STATE.transactions.map((t) => t.year_month))).sort();
+    const sourceTx = STATE.handledTransactions;
+    const allMonthsSorted = Array.from(new Set(sourceTx.map((t) => t.year_month))).sort();
     let minAllowedMonth = "";
     if (STATE.selectedPeriod === "LAST12" && allMonthsSorted.length > 12) {
       minAllowedMonth = allMonthsSorted[allMonthsSorted.length - 12];
@@ -707,7 +864,7 @@
       minAllowedMonth = allMonthsSorted[allMonthsSorted.length - 6];
     }
 
-    const filtered = STATE.transactions.filter((t) => {
+    const filtered = sourceTx.filter((t) => {
       if (t.transaction_type === "Expense" && !STATE.selectedCategories.has(t.category)) return false;
       if (minAllowedMonth && t.year_month < minAllowedMonth) return false;
       if (/^\d{4}$/.test(STATE.selectedPeriod) && t.year !== STATE.selectedPeriod) return false;
@@ -1245,7 +1402,7 @@
   }
 
   // ── Page Navigation Controller (Separate Pages) ──────────────────────────
-  const PAGE_ORDER = ["overview", "categories", "forecast", "cleanup", "transactions", "team"];
+  const PAGE_ORDER = ["overview", "categories", "forecast", "cleanup", "outliers", "transactions", "team"];
 
   function switchToPage(pageName) {
     if (!PAGE_ORDER.includes(pageName)) pageName = "overview";
@@ -1260,13 +1417,164 @@
 
     const filterBar = document.getElementById("globalFilterBar");
     if (filterBar) {
-      filterBar.style.display = pageName === "cleanup" || pageName === "team" ? "none" : "";
+      filterBar.style.display =
+        pageName === "cleanup" || pageName === "outliers" || pageName === "team" ? "none" : "";
     }
 
     const idx = PAGE_ORDER.indexOf(pageName);
     const pct = (((idx + 1) / PAGE_ORDER.length) * 100).toFixed(1);
     document.getElementById("scrollProgressBar").style.width = pct + "%";
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ── Page 5: Dedicated Outlier Detection & Handling Page ──────────────────
+  function renderOutliersPage() {
+    const oa = STATE.outlierAnalysis;
+    if (!oa) return;
+
+    const share = oa.rowsChecked ? (oa.outliersDetected / oa.rowsChecked) * 100 : 0;
+    document.getElementById("outKpiCount").textContent = oa.outliersDetected.toLocaleString("en-US");
+    document.getElementById("outKpiShare").textContent = `${share.toFixed(2)}% of ${oa.rowsChecked.toLocaleString("en-US")} records`;
+    document.getElementById("outKpiDir").textContent = `${oa.highOutliers} high · ${oa.lowOutliers} low`;
+
+    const modeLabels = { remove: "Removed", cap: "Capped", off: "Kept All" };
+    document.getElementById("outKpiMode").textContent = modeLabels[oa.method] || "Removed";
+    document.getElementById("outKpiGroups").textContent = `${oa.groupsEvaluated} categories evaluated`;
+    document.getElementById("outKpiRule").textContent = `${oa.multiplier}× IQR per category`;
+
+    const adjComp = fmtCompact(oa.amountAdjusted);
+    document.getElementById("outKpiAdjusted").textContent = oa.method === "off" ? fmtMoney(0) : adjComp.main;
+    document.getElementById("outKpiAdjustedNote").textContent =
+      oa.method === "remove"
+        ? "Excluded from monthly totals"
+        : oa.method === "cap"
+        ? "Clipped to category limits"
+        : "Detection only (no changes)";
+    document.getElementById("outKpiRemaining").textContent =
+      `${STATE.handledTransactions.length.toLocaleString("en-US")} rows active`;
+
+    const deltaBadge = document.getElementById("outKpiMaeDelta");
+    if (oa.maeBefore !== null && oa.maeAfter !== null) {
+      const afterComp = fmtCompact(oa.maeAfter);
+      document.getElementById("outKpiMaeAfter").textContent = `±${afterComp.main}`;
+      document.getElementById("outKpiMaeBefore").textContent = `Without handling: ±${fmtCompact(oa.maeBefore).main}`;
+      const pctChange = oa.maeBefore > 0 ? ((oa.maeAfter - oa.maeBefore) / oa.maeBefore) * 100 : 0;
+      if (oa.outliersDetected === 0 || oa.method === "off") {
+        deltaBadge.textContent = "No change";
+        deltaBadge.className = "badge neutral";
+      } else {
+        deltaBadge.textContent = `${pctChange <= 0 ? "" : "+"}${pctChange.toFixed(1)}% MAE`;
+        deltaBadge.className = "badge " + (pctChange <= 0 ? "pos" : "neg");
+      }
+    } else {
+      document.getElementById("outKpiMaeAfter").textContent = "Need 3+ Mos";
+      document.getElementById("outKpiMaeBefore").textContent = "Multi-month history required";
+      deltaBadge.textContent = "N/A";
+      deltaBadge.className = "badge neutral";
+    }
+
+    // Log-scale Strip Chart by top expense categories
+    const stripStage = document.getElementById("outlierStripStage");
+    const expenseFences = oa.fences.filter((f) => f.txType === "Expense").slice(0, 7);
+    if (!expenseFences.length) {
+      stripStage.innerHTML =
+        '<div style="padding:40px;text-align:center;color:var(--muted);">No expense category has at least 8 transactions to compute IQR fences.</div>';
+    } else {
+      const catNames = expenseFences.map((f) => f.category);
+      const relevant = STATE.transactions.filter(
+        (t) => t.transaction_type === "Expense" && catNames.includes(t.category) && t.amount > 0
+      );
+      const minLog = Math.log10(Math.max(1, Math.min(...relevant.map((t) => t.amount))));
+      const maxLog = Math.log10(
+        Math.max(
+          ...relevant.map((t) => t.amount),
+          ...expenseFences.map((f) => f.upper)
+        )
+      );
+      const logSpan = Math.max(0.5, maxLog - minLog);
+
+      const rowH = 40;
+      const W = 920;
+      const H = catNames.length * rowH + 46;
+      const padL = 136, padR = 26, padT = 12, padB = 34;
+      const pw = W - padL - padR;
+      const xOf = (val) => padL + ((Math.log10(Math.max(1, val)) - minLog) / logSpan) * pw;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Category Outlier Strip Chart">`;
+      for (let tIdx = 0; tIdx <= 4; tIdx++) {
+        const lg = minLog + (logSpan * tIdx) / 4;
+        const val = Math.pow(10, lg);
+        const x = padL + (pw * tIdx) / 4;
+        svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="rgba(2,9,48,0.06)" stroke-width="1"/>`;
+        svg += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="#5A627A" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(fmtAxisTick(val))}</text>`;
+      }
+
+      expenseFences.forEach((f, idx) => {
+        const cy = padT + idx * rowH + rowH / 2;
+        const label = f.category.length > 16 ? f.category.slice(0, 15) + "…" : f.category;
+        svg += `<line x1="${padL}" y1="${cy}" x2="${W - padR}" y2="${cy}" stroke="rgba(2,9,48,0.05)" stroke-width="1"/>`;
+        svg += `<text x="${padL - 12}" y="${cy + 4}" text-anchor="end" fill="#020930" font-size="11.5" font-weight="700">${escapeHtml(label)}</text>`;
+
+        // Draw sampled normal dots (capped at 60 per category for crisp SVG performance) + all outlier dots
+        const catRows = relevant.filter((t) => t.category === f.category);
+        const normals = catRows.filter((t) => t.amount <= f.upper && t.amount >= f.lower);
+        const outliers = catRows.filter((t) => t.amount > f.upper || t.amount < f.lower);
+        const stepN = Math.max(1, Math.ceil(normals.length / 60));
+        for (let j = 0; j < normals.length; j += stepN) {
+          const tx = normals[j];
+          const cx = xOf(tx.amount);
+          const tip = escapeHtml(`<b>${tx.category}</b><br/>${tx.transaction_date}: ${fmtMoney(tx.amount, true)}`);
+          svg += `<circle cx="${cx.toFixed(1)}" cy="${cy}" r="3.4" fill="${PALETTE.navy}" fill-opacity="0.32" data-tip="${tip}"/>`;
+        }
+        const fx = xOf(f.upper);
+        const fTip = escapeHtml(`<b>${f.category} Upper Limit</b><br/>Median: ${fmtMoney(f.median, true)}<br/>Limit: ${fmtMoney(f.upper, true)}`);
+        svg += `<line x1="${fx.toFixed(1)}" y1="${cy - 12}" x2="${fx.toFixed(1)}" y2="${cy + 12}" stroke="#5A627A" stroke-width="2.4" data-tip="${fTip}"/>`;
+
+        outliers.slice(0, 80).forEach((tx) => {
+          const cx = xOf(tx.amount);
+          const tip = escapeHtml(`<b>Outlier · ${tx.category}</b><br/>${tx.transaction_date}: ${fmtMoney(tx.amount, true)}<br/>Limit: ${fmtMoney(f.upper, true)}`);
+          svg += `<circle cx="${cx.toFixed(1)}" cy="${cy}" r="5.2" fill="${PALETTE.orange}" stroke="#FFFFFF" stroke-width="1.2" data-tip="${tip}"/>`;
+        });
+      });
+
+      svg += "</svg>";
+      stripStage.innerHTML = svg;
+      bindTooltips(stripStage);
+    }
+
+    // Category Fences table
+    const fBody = document.getElementById("outlierFencesBody");
+    fBody.innerHTML = oa.fences.length
+      ? oa.fences
+          .map(
+            (f) => `<tr>
+              <td style="font-weight:700;">${escapeHtml(f.category)} <span style="font-size:0.71rem;color:var(--muted);">(${f.txType})</span></td>
+              <td class="mono" style="text-align:right;">${escapeHtml(fmtMoney(f.median, true))}</td>
+              <td class="mono" style="text-align:right;">${escapeHtml(fmtMoney(f.upper, true))}</td>
+              <td class="mono" style="text-align:right;font-weight:700;color:${f.flagged > 0 ? "var(--orange)" : "var(--muted)"};">${f.flagged}</td>
+            </tr>`
+          )
+          .join("")
+      : '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted);">Not enough rows per category yet.</td></tr>';
+
+    // Flagged Outlier Transactions table
+    const rBody = document.getElementById("outlierRowsBody");
+    const actionLabel = oa.method === "remove" ? "Removed" : oa.method === "cap" ? "Capped" : "Flagged";
+    const actionTone = oa.method === "remove" ? "neg" : oa.method === "cap" ? "orange" : "neutral";
+    rBody.innerHTML = oa.flaggedRows.length
+      ? oa.flaggedRows
+          .slice(0, 120)
+          .map(
+            (r) => `<tr>
+              <td class="mono">${escapeHtml(r.transaction_date)}</td>
+              <td style="font-weight:700;">${escapeHtml(r.category)}</td>
+              <td class="mono" style="text-align:right;font-weight:700;">${escapeHtml(fmtMoney(r.originalAmount, true))}</td>
+              <td class="mono" style="text-align:right;color:var(--muted);">${escapeHtml(fmtMoney(r.fenceLimit, true))}</td>
+              <td><span class="badge ${actionTone}" style="margin:0;">${actionLabel}</span></td>
+            </tr>`
+          )
+          .join("")
+      : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--pos);font-weight:600;">No extreme outliers detected in this dataset.</td></tr>';
   }
 
   // ── Page 4: Data Cleanup & Page 5: Transactions Table ────────────────────
@@ -1419,6 +1727,7 @@
     renderCashflowChart();
     renderCategorySection();
     renderForecastSection();
+    renderOutliersPage();
     renderTransactionsSection();
   }
 
@@ -1495,7 +1804,8 @@
       { label: "Switch to Page 2: Categories", run: () => switchToPage("categories") },
       { label: "Switch to Page 3: Spending Forecast", run: () => switchToPage("forecast") },
       { label: "Switch to Page 4: Data Cleanup", run: () => switchToPage("cleanup") },
-      { label: "Switch to Page 5: Transactions", run: () => switchToPage("transactions") },
+      { label: "Switch to Page 5: Outlier Detection", run: () => switchToPage("outliers") },
+      { label: "Switch to Page 6: Transactions", run: () => switchToPage("transactions") },
       { label: "Switch to Team Page", run: () => switchToPage("team") },
       { label: "Add a New Transaction", run: () => openAddDrawer() },
       { label: "Download Cleaned CSV", run: () => downloadCleanedCsv() },
@@ -1653,6 +1963,34 @@
       btn.addEventListener("click", () => switchToPage(btn.getAttribute("data-goto-page")));
     });
 
+    document.querySelectorAll("#outlierMethodToggle .seg-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#outlierMethodToggle .seg-item").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        STATE.outlierMethod = btn.getAttribute("data-omethod");
+        applyOutlierWorkflow();
+        calibrateBudgetSlider();
+        document.getElementById("activeFileBadge").textContent =
+          `${STATE.fileName} · ${STATE.handledTransactions.length.toLocaleString("en-US")} rows`;
+        refreshDashboard();
+        showToast(`Outlier handling set to: ${btn.textContent}`);
+      });
+    });
+
+    document.querySelectorAll("#outlierSensToggle .seg-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#outlierSensToggle .seg-item").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        STATE.outlierMultiplier = Number(btn.getAttribute("data-omult"));
+        applyOutlierWorkflow();
+        calibrateBudgetSlider();
+        document.getElementById("activeFileBadge").textContent =
+          `${STATE.fileName} · ${STATE.handledTransactions.length.toLocaleString("en-US")} rows`;
+        refreshDashboard();
+        showToast(`Outlier sensitivity set to: ${btn.textContent}`);
+      });
+    });
+
     document.getElementById("saveEntryBtn").addEventListener("click", () => {
       const txType = document.getElementById("addTypeInput").value;
       const dt = document.getElementById("addDateInput").value;
@@ -1678,10 +2016,11 @@
         payment_method: method,
       });
       STATE.transactions.sort((a, b) => a.transaction_date.localeCompare(b.transaction_date));
+      applyOutlierWorkflow();
       if (txType === "Expense") STATE.selectedCategories.add(cat);
       STATE.cleanupReport.finalRows = STATE.transactions.length;
       document.getElementById("activeFileBadge").textContent =
-        `${STATE.fileName} · ${STATE.transactions.length.toLocaleString("en-US")} rows`;
+        `${STATE.fileName} · ${STATE.handledTransactions.length.toLocaleString("en-US")} rows`;
       document.getElementById("addAmountInput").value = "";
       document.getElementById("addDescInput").value = "";
 
