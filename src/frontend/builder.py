@@ -26,9 +26,14 @@ def get_favicon_data_uri() -> str:
 
 def build_expensewise_html() -> str:
     """Compile the upload-first, beginner-friendly ExpenseWise web application."""
-    logo_svg = load_logo_svg()
+    logo_uri = get_favicon_data_uri()
+    logo_img = (
+        f'<img src="{logo_uri}" alt="ExpenseWise" '
+        'aria-label="ExpenseWise 3D Symbol" '
+        'style="width:100%;height:100%;display:block;object-fit:contain;" />'
+    )
     css_code = CSS_PATH.read_text(encoding="utf-8")
-    html_body = HTML_PATH.read_text(encoding="utf-8").replace("__LOGO_SVG__", logo_svg)
+    html_body = HTML_PATH.read_text(encoding="utf-8").replace("__LOGO_SVG__", logo_img)
     js_code = JS_PATH.read_text(encoding="utf-8")
 
     return (
