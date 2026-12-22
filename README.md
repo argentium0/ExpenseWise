@@ -70,6 +70,7 @@ Four real-world Kaggle datasets are included in [`datasets/`](datasets/) so you 
 | Dataset | Raw Rows | Duplicates Removed | Categories Tidied | Months | Holdout MAE |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | [`Personal_Finance_Dataset.csv`](datasets/Personal_Finance_Dataset.csv) | 1,500 | 0 | 1,350 | 60 (2020–2024) | `$4,593.94` |
+| [`realistic_monthly_forecast_demo.csv`](datasets/realistic_monthly_forecast_demo.csv) | 180 | 0 | 0 | 18 (2025–2026) | `$29.44` (`R² = 0.98`) |
 | [`Daily Household Transactions.csv`](datasets/Daily%20Household%20Transactions.csv) | 2,461 | 62 | 1,439 | 45 (2015–2018) | `₹127,261.23` |
 | [`budgetwise_synthetic_dirty.csv`](datasets/budgetwise_synthetic_dirty.csv) | 15,836 | 829 | 10,623 | 48 (2019–2022) | `718,664.89` |
 | [`budgetwise_finance_dataset.csv`](datasets/budgetwise_finance_dataset.csv) | 15,900 | 900 | 13,170 | 48 (2021–2024) | Outlier stress-test |

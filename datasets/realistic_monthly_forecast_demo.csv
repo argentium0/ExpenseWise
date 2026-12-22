@@ -1,0 +1,181 @@
+Date,Category,Description,Amount,Type,Payment Method
+2025-07-01,Salary,Monthly salary deposit,"$4,176.21",Income,Bank Transfer
+2025-07-03,Rent,Monthly apartment rent,"$1,150.00",Expense,Bank Transfer
+2025-07-06,Food & Groceries,Supermarket weekly groceries,$213.37,Expense,Card
+2025-07-10,Bills & Utilities,"Electricity, water & fiber",$172.24,Expense,Bank Transfer
+2025-07-13,Transport,Fuel & metro transit pass,$178.96,Expense,Card
+2025-07-16,Food & Groceries,Fresh produce & pantry restock,$234.57,Expense,Card
+2025-07-19,Shopping,Household & personal essentials,$169.74,Expense,Card
+2025-07-22,Education,Books & online learning tools,$106.57,Expense,Card
+2025-07-25,Food & Groceries,Dining & coffee outings,$159.25,Expense,Mobile Wallet
+2025-07-27,Healthcare,Pharmacy & wellness checkup,$91.79,Expense,Card
+2025-08-01,Salary,Monthly salary deposit,"$4,238.22",Income,Bank Transfer
+2025-08-03,Rent,Monthly apartment rent,"$1,168.00",Expense,Bank Transfer
+2025-08-06,Food & Groceries,Supermarket weekly groceries,$227.08,Expense,Card
+2025-08-10,Bills & Utilities,"Electricity, water & fiber",$207.18,Expense,Bank Transfer
+2025-08-13,Transport,Fuel & metro transit pass,$169.36,Expense,Card
+2025-08-16,Food & Groceries,Fresh produce & pantry restock,$230.72,Expense,Card
+2025-08-19,Shopping,Household & personal essentials,$183.90,Expense,Card
+2025-08-22,Education,Books & online learning tools,$107.25,Expense,Card
+2025-08-25,Food & Groceries,Dining & coffee outings,$154.35,Expense,Mobile Wallet
+2025-08-27,Healthcare,Pharmacy & wellness checkup,$105.58,Expense,Card
+2025-09-01,Salary,Monthly salary deposit,"$4,286.09",Income,Bank Transfer
+2025-09-03,Rent,Monthly apartment rent,"$1,186.00",Expense,Bank Transfer
+2025-09-06,Food & Groceries,Supermarket weekly groceries,$204.76,Expense,Card
+2025-09-10,Bills & Utilities,"Electricity, water & fiber",$201.27,Expense,Bank Transfer
+2025-09-13,Transport,Fuel & metro transit pass,$181.57,Expense,Card
+2025-09-16,Food & Groceries,Fresh produce & pantry restock,$235.52,Expense,Card
+2025-09-19,Shopping,Household & personal essentials,$184.32,Expense,Card
+2025-09-22,Education,Books & online learning tools,$125.06,Expense,Card
+2025-09-25,Food & Groceries,Dining & coffee outings,$190.54,Expense,Mobile Wallet
+2025-09-27,Healthcare,Pharmacy & wellness checkup,$94.44,Expense,Card
+2025-10-01,Salary,Monthly salary deposit,"$4,375.45",Income,Bank Transfer
+2025-10-03,Rent,Monthly apartment rent,"$1,204.00",Expense,Bank Transfer
+2025-10-06,Food & Groceries,Supermarket weekly groceries,$213.78,Expense,Card
+2025-10-10,Bills & Utilities,"Electricity, water & fiber",$215.10,Expense,Bank Transfer
+2025-10-13,Transport,Fuel & metro transit pass,$168.30,Expense,Card
+2025-10-16,Food & Groceries,Fresh produce & pantry restock,$266.27,Expense,Card
+2025-10-19,Shopping,Household & personal essentials,$208.01,Expense,Card
+2025-10-22,Education,Books & online learning tools,$134.51,Expense,Card
+2025-10-25,Food & Groceries,Dining & coffee outings,$157.60,Expense,Mobile Wallet
+2025-10-27,Healthcare,Pharmacy & wellness checkup,$115.21,Expense,Card
+2025-11-01,Salary,Monthly salary deposit,"$4,364.43",Income,Bank Transfer
+2025-11-03,Rent,Monthly apartment rent,"$1,222.00",Expense,Bank Transfer
+2025-11-06,Food & Groceries,Supermarket weekly groceries,$231.60,Expense,Card
+2025-11-10,Bills & Utilities,"Electricity, water & fiber",$225.08,Expense,Bank Transfer
+2025-11-13,Transport,Fuel & metro transit pass,$193.77,Expense,Card
+2025-11-16,Food & Groceries,Fresh produce & pantry restock,$256.07,Expense,Card
+2025-11-19,Shopping,Household & personal essentials,$187.70,Expense,Card
+2025-11-22,Education,Books & online learning tools,$116.92,Expense,Card
+2025-11-25,Food & Groceries,Dining & coffee outings,$195.22,Expense,Mobile Wallet
+2025-11-27,Healthcare,Pharmacy & wellness checkup,$118.13,Expense,Card
+2025-12-01,Salary,Monthly salary deposit,"$4,446.59",Income,Bank Transfer
+2025-12-03,Rent,Monthly apartment rent,"$1,240.00",Expense,Bank Transfer
+2025-12-06,Food & Groceries,Supermarket weekly groceries,$275.57,Expense,Card
+2025-12-10,Bills & Utilities,"Electricity, water & fiber",$215.21,Expense,Bank Transfer
+2025-12-13,Transport,Fuel & metro transit pass,$215.59,Expense,Card
+2025-12-16,Food & Groceries,Fresh produce & pantry restock,$307.26,Expense,Card
+2025-12-19,Shopping,Household & personal essentials,$234.13,Expense,Card
+2025-12-22,Education,Books & online learning tools,$139.10,Expense,Card
+2025-12-25,Food & Groceries,Dining & coffee outings,$170.71,Expense,Mobile Wallet
+2025-12-27,Healthcare,Pharmacy & wellness checkup,$126.93,Expense,Card
+2026-01-01,Salary,Monthly salary deposit,"$4,456.72",Income,Bank Transfer
+2026-01-03,Rent,Monthly apartment rent,"$1,258.00",Expense,Bank Transfer
+2026-01-06,Food & Groceries,Supermarket weekly groceries,$251.70,Expense,Card
+2026-01-10,Bills & Utilities,"Electricity, water & fiber",$227.51,Expense,Bank Transfer
+2026-01-13,Transport,Fuel & metro transit pass,$197.84,Expense,Card
+2026-01-16,Food & Groceries,Fresh produce & pantry restock,$286.32,Expense,Card
+2026-01-19,Shopping,Household & personal essentials,$201.00,Expense,Card
+2026-01-22,Education,Books & online learning tools,$123.16,Expense,Card
+2026-01-25,Food & Groceries,Dining & coffee outings,$170.96,Expense,Mobile Wallet
+2026-01-27,Healthcare,Pharmacy & wellness checkup,$107.38,Expense,Card
+2026-02-01,Salary,Monthly salary deposit,"$4,472.07",Income,Bank Transfer
+2026-02-03,Rent,Monthly apartment rent,"$1,276.00",Expense,Bank Transfer
+2026-02-06,Food & Groceries,Supermarket weekly groceries,$246.22,Expense,Card
+2026-02-10,Bills & Utilities,"Electricity, water & fiber",$252.52,Expense,Bank Transfer
+2026-02-13,Transport,Fuel & metro transit pass,$194.07,Expense,Card
+2026-02-16,Food & Groceries,Fresh produce & pantry restock,$277.86,Expense,Card
+2026-02-19,Shopping,Household & personal essentials,$195.10,Expense,Card
+2026-02-22,Education,Books & online learning tools,$139.87,Expense,Card
+2026-02-25,Food & Groceries,Dining & coffee outings,$165.63,Expense,Mobile Wallet
+2026-02-27,Healthcare,Pharmacy & wellness checkup,$114.61,Expense,Card
+2026-03-01,Salary,Monthly salary deposit,"$4,627.64",Income,Bank Transfer
+2026-03-03,Rent,Monthly apartment rent,"$1,294.00",Expense,Bank Transfer
+2026-03-06,Food & Groceries,Supermarket weekly groceries,$257.84,Expense,Card
+2026-03-10,Bills & Utilities,"Electricity, water & fiber",$256.44,Expense,Bank Transfer
+2026-03-13,Transport,Fuel & metro transit pass,$209.55,Expense,Card
+2026-03-16,Food & Groceries,Fresh produce & pantry restock,$278.71,Expense,Card
+2026-03-19,Shopping,Household & personal essentials,$211.26,Expense,Card
+2026-03-22,Education,Books & online learning tools,$156.16,Expense,Card
+2026-03-25,Food & Groceries,Dining & coffee outings,$192.52,Expense,Mobile Wallet
+2026-03-27,Healthcare,Pharmacy & wellness checkup,$145.33,Expense,Card
+2026-04-01,Salary,Monthly salary deposit,"$4,583.43",Income,Bank Transfer
+2026-04-03,Rent,Monthly apartment rent,"$1,312.00",Expense,Bank Transfer
+2026-04-06,Food & Groceries,Supermarket weekly groceries,$273.80,Expense,Card
+2026-04-10,Bills & Utilities,"Electricity, water & fiber",$254.59,Expense,Bank Transfer
+2026-04-13,Transport,Fuel & metro transit pass,$213.73,Expense,Card
+2026-04-16,Food & Groceries,Fresh produce & pantry restock,$269.49,Expense,Card
+2026-04-19,Shopping,Household & personal essentials,$217.05,Expense,Card
+2026-04-22,Education,Books & online learning tools,$143.84,Expense,Card
+2026-04-25,Food & Groceries,Dining & coffee outings,$188.05,Expense,Mobile Wallet
+2026-04-27,Healthcare,Pharmacy & wellness checkup,$139.13,Expense,Card
+2026-05-01,Salary,Monthly salary deposit,"$4,667.64",Income,Bank Transfer
+2026-05-03,Rent,Monthly apartment rent,"$1,330.00",Expense,Bank Transfer
+2026-05-06,Food & Groceries,Supermarket weekly groceries,$252.60,Expense,Card
+2026-05-10,Bills & Utilities,"Electricity, water & fiber",$233.34,Expense,Bank Transfer
+2026-05-13,Transport,Fuel & metro transit pass,$202.18,Expense,Card
+2026-05-16,Food & Groceries,Fresh produce & pantry restock,$296.76,Expense,Card
+2026-05-19,Shopping,Household & personal essentials,$271.60,Expense,Card
+2026-05-22,Education,Books & online learning tools,$145.79,Expense,Card
+2026-05-25,Food & Groceries,Dining & coffee outings,$208.51,Expense,Mobile Wallet
+2026-05-27,Healthcare,Pharmacy & wellness checkup,$122.24,Expense,Card
+2026-06-01,Salary,Monthly salary deposit,"$4,663.59",Income,Bank Transfer
+2026-06-03,Rent,Monthly apartment rent,"$1,348.00",Expense,Bank Transfer
+2026-06-06,Food & Groceries,Supermarket weekly groceries,$259.60,Expense,Card
+2026-06-10,Bills & Utilities,"Electricity, water & fiber",$260.66,Expense,Bank Transfer
+2026-06-13,Transport,Fuel & metro transit pass,$229.47,Expense,Card
+2026-06-16,Food & Groceries,Fresh produce & pantry restock,$296.65,Expense,Card
+2026-06-19,Shopping,Household & personal essentials,$266.14,Expense,Card
+2026-06-22,Education,Books & online learning tools,$156.18,Expense,Card
+2026-06-25,Food & Groceries,Dining & coffee outings,$209.49,Expense,Mobile Wallet
+2026-06-27,Healthcare,Pharmacy & wellness checkup,$145.21,Expense,Card
+2026-07-01,Salary,Monthly salary deposit,"$4,754.62",Income,Bank Transfer
+2026-07-03,Rent,Monthly apartment rent,"$1,366.00",Expense,Bank Transfer
+2026-07-06,Food & Groceries,Supermarket weekly groceries,$310.07,Expense,Card
+2026-07-10,Bills & Utilities,"Electricity, water & fiber",$257.38,Expense,Bank Transfer
+2026-07-13,Transport,Fuel & metro transit pass,$202.12,Expense,Card
+2026-07-16,Food & Groceries,Fresh produce & pantry restock,$310.72,Expense,Card
+2026-07-19,Shopping,Household & personal essentials,$235.99,Expense,Card
+2026-07-22,Education,Books & online learning tools,$157.70,Expense,Card
+2026-07-25,Food & Groceries,Dining & coffee outings,$238.30,Expense,Mobile Wallet
+2026-07-27,Healthcare,Pharmacy & wellness checkup,$129.77,Expense,Card
+2026-08-01,Salary,Monthly salary deposit,"$4,807.94",Income,Bank Transfer
+2026-08-03,Rent,Monthly apartment rent,"$1,384.00",Expense,Bank Transfer
+2026-08-06,Food & Groceries,Supermarket weekly groceries,$314.24,Expense,Card
+2026-08-10,Bills & Utilities,"Electricity, water & fiber",$278.53,Expense,Bank Transfer
+2026-08-13,Transport,Fuel & metro transit pass,$241.19,Expense,Card
+2026-08-16,Food & Groceries,Fresh produce & pantry restock,$309.12,Expense,Card
+2026-08-19,Shopping,Household & personal essentials,$240.73,Expense,Card
+2026-08-22,Education,Books & online learning tools,$173.43,Expense,Card
+2026-08-25,Food & Groceries,Dining & coffee outings,$230.08,Expense,Mobile Wallet
+2026-08-27,Healthcare,Pharmacy & wellness checkup,$163.68,Expense,Card
+2026-09-01,Salary,Monthly salary deposit,"$4,836.37",Income,Bank Transfer
+2026-09-03,Rent,Monthly apartment rent,"$1,402.00",Expense,Bank Transfer
+2026-09-06,Food & Groceries,Supermarket weekly groceries,$330.73,Expense,Card
+2026-09-10,Bills & Utilities,"Electricity, water & fiber",$275.62,Expense,Bank Transfer
+2026-09-13,Transport,Fuel & metro transit pass,$224.40,Expense,Card
+2026-09-16,Food & Groceries,Fresh produce & pantry restock,$292.44,Expense,Card
+2026-09-19,Shopping,Household & personal essentials,$239.17,Expense,Card
+2026-09-22,Education,Books & online learning tools,$175.00,Expense,Card
+2026-09-25,Food & Groceries,Dining & coffee outings,$204.49,Expense,Mobile Wallet
+2026-09-27,Healthcare,Pharmacy & wellness checkup,$145.57,Expense,Card
+2026-10-01,Salary,Monthly salary deposit,"$4,938.20",Income,Bank Transfer
+2026-10-03,Rent,Monthly apartment rent,"$1,420.00",Expense,Bank Transfer
+2026-10-06,Food & Groceries,Supermarket weekly groceries,$326.86,Expense,Card
+2026-10-10,Bills & Utilities,"Electricity, water & fiber",$306.49,Expense,Bank Transfer
+2026-10-13,Transport,Fuel & metro transit pass,$230.08,Expense,Card
+2026-10-16,Food & Groceries,Fresh produce & pantry restock,$293.10,Expense,Card
+2026-10-19,Shopping,Household & personal essentials,$292.29,Expense,Card
+2026-10-22,Education,Books & online learning tools,$154.41,Expense,Card
+2026-10-25,Food & Groceries,Dining & coffee outings,$231.27,Expense,Mobile Wallet
+2026-10-27,Healthcare,Pharmacy & wellness checkup,$157.61,Expense,Card
+2026-11-01,Salary,Monthly salary deposit,"$4,891.53",Income,Bank Transfer
+2026-11-03,Rent,Monthly apartment rent,"$1,438.00",Expense,Bank Transfer
+2026-11-06,Food & Groceries,Supermarket weekly groceries,$343.74,Expense,Card
+2026-11-10,Bills & Utilities,"Electricity, water & fiber",$309.59,Expense,Bank Transfer
+2026-11-13,Transport,Fuel & metro transit pass,$250.51,Expense,Card
+2026-11-16,Food & Groceries,Fresh produce & pantry restock,$336.56,Expense,Card
+2026-11-19,Shopping,Household & personal essentials,$274.45,Expense,Card
+2026-11-22,Education,Books & online learning tools,$161.95,Expense,Card
+2026-11-25,Food & Groceries,Dining & coffee outings,$231.65,Expense,Mobile Wallet
+2026-11-27,Healthcare,Pharmacy & wellness checkup,$157.74,Expense,Card
+2026-12-01,Salary,Monthly salary deposit,"$4,939.43",Income,Bank Transfer
+2026-12-03,Rent,Monthly apartment rent,"$1,456.00",Expense,Bank Transfer
+2026-12-06,Food & Groceries,Supermarket weekly groceries,$340.89,Expense,Card
+2026-12-10,Bills & Utilities,"Electricity, water & fiber",$279.88,Expense,Bank Transfer
+2026-12-13,Transport,Fuel & metro transit pass,$245.47,Expense,Card
+2026-12-16,Food & Groceries,Fresh produce & pantry restock,$310.21,Expense,Card
+2026-12-19,Shopping,Household & personal essentials,$285.94,Expense,Card
+2026-12-22,Education,Books & online learning tools,$186.17,Expense,Card
+2026-12-25,Food & Groceries,Dining & coffee outings,$248.70,Expense,Mobile Wallet
+2026-12-27,Healthcare,Pharmacy & wellness checkup,$198.02,Expense,Card
