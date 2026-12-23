@@ -149,6 +149,7 @@ ExpenseWise/
 ## Documentation
 
 - **Technical Report (PDF & MD):** [`docs/ExpenseWise_Technical_Report.pdf`](docs/ExpenseWise_Technical_Report.pdf) · [`Markdown`](docs/ExpenseWise_Technical_Report.md)
+- **Detailed Technical Expertise Guide (PDF & MD):** [`docs/ExpenseWise_Detailed_Technical_Guide.pdf`](docs/ExpenseWise_Detailed_Technical_Guide.pdf) · [`Markdown`](docs/ExpenseWise_Detailed_Technical_Guide.md)
 - **Simple Project Guide (PDF & MD):** [`docs/ExpenseWise_Simple_Project_Guide.pdf`](docs/ExpenseWise_Simple_Project_Guide.pdf) · [`Markdown`](docs/ExpenseWise_Simple_Project_Guide.md)
 - **Technical Viva Voce Guide (PDF & MD):** [`docs/ExpenseWise_Viva_Voce.pdf`](docs/ExpenseWise_Viva_Voce.pdf) · [`Markdown`](docs/ExpenseWise_Viva_Voce.md)
 
